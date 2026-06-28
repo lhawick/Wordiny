@@ -116,7 +116,7 @@ public class BotMessages
 		/// <button text="Отменить ввод ❌">
 		/// </keyboard>.
 	/// </summary>
-	public static string AwaitingWordTranslation => ResourceManager.GetString("AwaitingWordTranslation", Culture);
+	public static string AwaitingPhraseTranslation => ResourceManager.GetString("AwaitingWordTranslation", Culture);
 	
 	/// <summary>
 	/// Looks up a localized string similar to Ввод отменён

@@ -1,5 +1,6 @@
 ﻿using Wordiny.Api.Exceptions;
 using System.Data.Common;
+using Telegram.Bot.Types.Enums;
 using Wordiny.Api.Extensions;
 using Wordiny.Api.Models;
 using Wordiny.Api.Resources;
@@ -28,6 +29,8 @@ internal class UpdateHandler : IUpdateHandler
     private readonly IUserService _userService;
     private readonly ITelegramApiService _telegramApiService;
     private readonly ICacheService _cacheService;
+    
+    private readonly MessageType[] _allowedMessageTypes = [MessageType.Text, MessageType.Location];
 
     public UpdateHandler(
         ILogger<UpdateHandler> logger,
@@ -61,7 +64,9 @@ internal class UpdateHandler : IUpdateHandler
         }
         catch (UserUndeliverableException ex)
         {
-            _logger.LogError(ex, "User {userId} undeliverable: {errorMessage}", ex.UserId, ex.GetFullExceptionMessage());
+            _logger.LogError(
+                ex, 
+                "User {userId} undeliverable: {errorMessage}", ex.UserId, ex.GetFullExceptionMessage());
 
             _cacheService.Clear();
             await dbTransaction.RollbackAsync(token);
@@ -82,7 +87,8 @@ internal class UpdateHandler : IUpdateHandler
         }
         catch (TelegramSendMessageException ex)
         {
-            _logger.LogError("Failed to send message to user {userId}: {errorMessage}", ex.UserId, ex.GetFullExceptionMessage());
+            _logger.LogError(
+                "Failed to send message to user {userId}: {errorMessage}", ex.UserId, ex.GetFullExceptionMessage());
 
             await dbTransaction.RollbackAsync(token);
             _cacheService.Clear();
@@ -127,14 +133,11 @@ internal class UpdateHandler : IUpdateHandler
                         break;
                     }
 
-                    if (msg.Type is not Telegram.Bot.Types.Enums.MessageType.Text 
-                        and not Telegram.Bot.Types.Enums.MessageType.Location)
+                    if (!_allowedMessageTypes.Contains(msg.Type))
                     {
                         _logger.LogError(
-                            "Message type is {messageType} instead of {textType} or {locationType}",
-                            msg.Type,
-                            Telegram.Bot.Types.Enums.MessageType.Text,
-                            Telegram.Bot.Types.Enums.MessageType.Location);
+                            "Message type {messageType} is not allowed",
+                            msg.Type);
 
                         await _telegramApiService.SendMessageAsync(
                             msg.From.Id, 
@@ -168,7 +171,10 @@ internal class UpdateHandler : IUpdateHandler
                         break;
                     }
 
-                    var callback = new CallbackQuery(callbackQuery.From.Id, callbackQuery.Message.Id, callbackQuery.Data);
+                    var callback = new CallbackQuery(
+                        callbackQuery.From.Id, 
+                        callbackQuery.Message.Id, 
+                        callbackQuery.Data);
 
                     await _callbackQueryHandler.HandleAsync(callback, token);
 

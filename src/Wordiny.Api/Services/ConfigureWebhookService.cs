@@ -37,7 +37,7 @@ public class ConfigureWebhookService : IHostedService
                 cancellationToken: token);
         });
 
-        _logger.LogInformation($"Web hook setted");
+        _logger.LogInformation($"Web hook set");
     }
 
     public async Task StopAsync(CancellationToken token = default)

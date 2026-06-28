@@ -100,7 +100,7 @@ internal class MessageHandler : IMessageHandler
                     if (message.Location is not null)
                     {
                         var tzResult = TimeZoneLookup.GetTimeZone(message.Location.Latitude, message.Location.Longitude);
-                        if (tzResult is null || tzResult.Result is null)
+                        if (string.IsNullOrWhiteSpace(tzResult.Result))
                         {
                             await _telegramApiService.SendMessageAsync(
                                 userId,
@@ -198,7 +198,10 @@ internal class MessageHandler : IMessageHandler
                             break;
                         default:
                             {
-                                await _telegramApiService.SendMessageAsync(userId, BotMessages.ConfirmTimeZone_InvalidInput, token: token);
+                                await _telegramApiService.SendMessageAsync(
+                                    userId, 
+                                    BotMessages.ConfirmTimeZone_InvalidInput, 
+                                    token: token);
                                 break;
                             }
                     }
@@ -207,8 +210,7 @@ internal class MessageHandler : IMessageHandler
                 }
             case UserInputState.SetFrequence:
                 {
-                    if (!Enum.TryParse(typeof(RepeatFrequencyInDay), message.Text, true, out var frequencyObj)
-                        || frequencyObj is not RepeatFrequencyInDay frequencyInDay
+                    if (!Enum.TryParse<RepeatFrequencyInDay>(message.Text, true, out var frequencyInDay)
                         || !Enum.IsDefined(frequencyInDay))
                     {
                         await _telegramApiService.SendMessageAsync(
@@ -237,7 +239,7 @@ internal class MessageHandler : IMessageHandler
                     await _userService.SetInputStateAsync(userId, UserInputState.AwaitingPhraseTranslation, token);
                     await _telegramApiService.SendMessageAsync(
                         userId, 
-                        string.Format(BotMessages.AwaitingWordTranslation, message.Text),
+                        string.Format(BotMessages.AwaitingPhraseTranslation, message.Text),
                         token: token);
 
                     break;
@@ -254,7 +256,10 @@ internal class MessageHandler : IMessageHandler
                     {
                         await _userService.SetInputStateAsync(userId, UserInputState.AwaitingPhraseAdding, token);
                         await _phraseService.RemoveLastPhraseAsync(userId, token);
-                        await _telegramApiService.SendMessageAsync(userId, BotMessages.AwaitingWordTranslation_Cancel, token: token);
+                        await _telegramApiService.SendMessageAsync(
+                            userId, 
+                            BotMessages.AwaitingWordTranslation_Cancel, 
+                            token: token);
 
                         break;
                     }
@@ -262,7 +267,10 @@ internal class MessageHandler : IMessageHandler
                     var phrase = await _phraseService.AddTranslationToLastPhraseAsync(userId, message.Text, token);
                     await _userService.SetInputStateAsync(userId, UserInputState.AwaitingPhraseAdding, token);
 
-                    var responseMessage = string.Format(BotMessages.AwaitingWordTranslation_Complete, phrase.NativeText, phrase.TranslationText);
+                    var responseMessage = string.Format(
+                        BotMessages.AwaitingWordTranslation_Complete, 
+                        phrase.NativeText, 
+                        phrase.TranslationText);
 
                     await _telegramApiService.SendMessageAsync(
                         userId, 
