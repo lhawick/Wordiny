@@ -75,7 +75,7 @@ builder.Services.AddKeyedSingleton<ITelegramBotClient, TelegramBotClient>("Wordi
 
     var httpClient = services.GetRequiredService<IHttpClientFactory>().CreateClient("WordinyLogger");
 
-    var botOptions = new TelegramBotClientOptions(botToken);
+    var botOptions = new TelegramBotClientOptions(botToken) { RetryCount = 0 };
 
     return new TelegramBotClient(botOptions, httpClient);
 });
@@ -143,7 +143,7 @@ async Task<IResult> OnUpdate(
     
     if (string.IsNullOrWhiteSpace(secretToken) || secretToken != botConfig.Value.SecretToken)
     {
-        logger.LogError("Invalid secret token: {secretToken}", secretToken);
+        logger.LogError("Invalid secret token");
         return Results.Unauthorized();
     }
 

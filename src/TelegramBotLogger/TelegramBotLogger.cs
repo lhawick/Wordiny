@@ -1,129 +1,117 @@
-﻿using Microsoft.Extensions.Logging;
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
 using System.Text;
 using Telegram.Bot;
-using Telegram.Bot.Extensions;
 using Telegram.Bot.Types;
 
 namespace TelegramBotLogger;
 
-public class TelegramBotLogger : ILogger, IDisposable
+public sealed class TelegramBotLogger : ILogger, IDisposable
 {
-    private readonly ITelegramBotClient _telegramBotClient;
-    private readonly ChatId[] _usersToSend;
+    private readonly TelegramBotLoggerProvider _provider;
     private readonly string _loggerName;
-    private static readonly TimeSpan _sendTimeout = TimeSpan.FromSeconds(1);
-
-    private readonly CancellationTokenSource _cts = new();
-    private static readonly SemaphoreSlim _semaphore = new(1, 1);
+    private readonly bool _ownsProvider;
 
     public TelegramBotLogger(ITelegramBotClient telegramBotClient, ChatId[] usersToSend, string loggerName)
     {
-        ArgumentNullException.ThrowIfNull(telegramBotClient, nameof(telegramBotClient));
-        _telegramBotClient = telegramBotClient;
+        ArgumentException.ThrowIfNullOrWhiteSpace(loggerName);
+        _provider = new TelegramBotLoggerProvider(usersToSend, telegramBotClient);
+        _loggerName = loggerName;
+        _ownsProvider = true;
+    }
 
-        ArgumentNullException.ThrowIfNull(usersToSend, nameof(usersToSend));
-        _usersToSend = usersToSend;
-
-        ArgumentException.ThrowIfNullOrWhiteSpace(loggerName, nameof(loggerName));
+    internal TelegramBotLogger(TelegramBotLoggerProvider provider, string loggerName)
+    {
+        _provider = provider;
         _loggerName = loggerName;
     }
 
-    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => default;
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => _provider.Scopes.Push(state);
 
-    public bool IsEnabled(LogLevel logLevel) => logLevel is LogLevel.Warning or LogLevel.Error or LogLevel.Critical;
+    public bool IsEnabled(LogLevel logLevel) => !_provider.IsDisposed &&
+        logLevel is LogLevel.Warning or LogLevel.Error or LogLevel.Critical;
 
-    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+        Func<TState, Exception?, string> formatter)
     {
-        if (!IsEnabled(logLevel) || formatter == null)
+        if (!IsEnabled(logLevel))
             return;
 
-        var message = formatter(state, exception);
-        if (string.IsNullOrEmpty(message) && exception == null)
-            return;
-
-        var logParameters = state as IReadOnlyList<KeyValuePair<string, object?>>;
-
-        Task.Run(() => SendToTelegramBotAsync(message, logLevel, exception, logParameters, _usersToSend, _cts.Token));
-    }
-
-    private async Task SendToTelegramBotAsync(
-        string message, 
-        LogLevel logLevel, 
-        Exception? exception,
-        IReadOnlyList<KeyValuePair<string, object?>>? logParameters,
-        ChatId[] usersToSend,
-        CancellationToken token = default)
-    {
-        await _semaphore.WaitAsync(token);
-
+        ArgumentNullException.ThrowIfNull(formatter);
+        var timestamp = DateTimeOffset.UtcNow;
         try
         {
-            var sb = new StringBuilder();
+            var message = formatter(state, exception);
+            if (string.IsNullOrEmpty(message) && exception is null)
+                return;
 
-            sb.AppendLine($"<b>{logLevel}</b> <code>{DateTimeOffset.Now}</code>");
-
-            sb.AppendLine($"<code>{EscapeTelegramChars(_loggerName)}</code>");
-
-            sb.AppendLine(string.Empty);
-
-            sb.AppendLine($"<b>Message:</b> {EscapeTelegramChars(message)}");
-
-            sb.AppendLine(string.Empty);
-
-            if (exception != null)
+            var secrets = new List<string>();
+            var details = new StringBuilder();
+            AppendState(details, state, secrets);
+            _provider.Scopes.ForEachScope((scope, _) =>
             {
-                sb.AppendLine($"<b>Exception:</b> {exception.GetType()}");
+                details.AppendLine("Scope:");
+                AppendState(details, scope, secrets);
+            }, 0);
 
-                if (exception.StackTrace != null)
-                {
-                    var stackTrace = EscapeTelegramChars(exception.StackTrace);
+            var text = new StringBuilder()
+                .AppendLine($"{timestamp:O} [{logLevel}] {_loggerName}")
+                .AppendLine($"EventId: {eventId.Id} {eventId.Name}")
+                .AppendLine(message);
+            if (exception is not null)
+                text.AppendLine(exception.ToString());
+            text.Append(details);
 
-                    sb.AppendLine($"<pre>{stackTrace}</pre>");
-                }
-            }
+            var snapshot = text.ToString();
+            foreach (var secret in secrets.OrderByDescending(x => x.Length))
+                snapshot = snapshot.Replace(secret, "[REDACTED]", StringComparison.Ordinal);
 
-            if (logParameters != null)
-            {
-                sb.AppendLine("Параметры:");
-                sb.AppendLine("<blockquote>");
-
-                foreach (var (key, value) in logParameters)
-                {
-                    sb.AppendLine($"{EscapeTelegramChars(key)}: {EscapeTelegramChars(value?.ToString())}");
-                }
-
-                sb.AppendLine("</blockquote>");
-            }
-
-            var logMessage = sb.ToString();
-
-            // Тут максимум 30 пользователей можно
-            foreach (var userId in usersToSend)
-            {
-                await _telegramBotClient.SendHtml(userId, logMessage);
-            }
-
-            // Чтобы не превысить ограничения телеги
-            await Task.Delay(_sendTimeout, token);
+            // Keep queued records bounded. Values have already been copied and masked.
+            _provider.Write(logLevel, Truncate(snapshot, 4000));
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Failed to log to bot logger: {ex.Message}");
+            _provider.ReportFailure($"Cannot capture log entry ({ex.GetType().Name}).");
         }
-        finally
+    }
+
+    private static void AppendState(StringBuilder text, object? state, List<string> secrets)
+    {
+        if (state is not IEnumerable<KeyValuePair<string, object?>> properties)
         {
-            _semaphore.Release();
+            text.AppendLine(state?.ToString());
+            return;
         }
+
+        foreach (var (key, value) in properties)
+        {
+            if (key == "{OriginalFormat}")
+                continue;
+            var formatted = value?.ToString();
+            var name = new string(key.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+            if (new[] { "token", "secret", "password", "authorization", "apikey", "cookie", "connectionstring" }.Any(name.Contains))
+            {
+                if (!string.IsNullOrEmpty(formatted))
+                    secrets.Add(formatted);
+                formatted = "[REDACTED]";
+            }
+            text.AppendLine($"{key}: {formatted}");
+        }
+    }
+
+    internal static string Truncate(string text, int limit)
+    {
+        if (text.Length <= limit)
+            return text;
+        const string suffix = "\n[truncated]";
+        var length = limit - suffix.Length;
+        if (char.IsHighSurrogate(text[length - 1]))
+            length--;
+        return text[..length] + suffix;
     }
 
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
-        _semaphore?.Dispose();
+        if (_ownsProvider)
+            _provider.Dispose();
     }
-
-    private static string EscapeTelegramChars(string? text) 
-        => text is null ? "null" : text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 }
