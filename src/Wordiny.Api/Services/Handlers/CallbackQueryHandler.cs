@@ -1,4 +1,5 @@
-﻿using Wordiny.Api.Helpers;
+﻿using Telegram.Bot.Extensions;
+using Wordiny.Api.Helpers;
 using Wordiny.Api.Models;
 using Wordiny.Api.Resources;
 using Wordiny.DataAccess.Models;
@@ -78,7 +79,7 @@ public class CallbackQueryHandler : ICallbackQueryHandler
 
                     await _telegramApiService.SendMessageAsync(
                         userId, 
-                        string.Format(BotMessages.ConfirmTimeZone, tzInfo.DisplayName), 
+                        string.Format(BotMessages.ConfirmTimeZone, HtmlText.Escape(tzInfo.DisplayName)),
                         token: token);
 
                     break;

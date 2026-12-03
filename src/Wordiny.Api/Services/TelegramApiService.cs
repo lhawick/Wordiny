@@ -74,7 +74,7 @@ public class TelegramApiService : ITelegramApiService
 
         foreach (var inlineButton in inlineButtons)
         {
-            sb.AppendLine($"<button text=\"{inlineButton.Text}\" callback=\"{inlineButton.Data}\">");
+            sb.AppendLine($"<button text=\"{HtmlText.Escape(inlineButton.Text)}\" callback=\"{HtmlText.Escape(inlineButton.Data)}\">");
         }
 
         sb.AppendLine("</keyboard>");

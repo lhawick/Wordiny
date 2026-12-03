@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using GeoTimeZone;
+using Telegram.Bot.Extensions;
 using Wordiny.Api.Helpers;
 using Wordiny.Api.Models;
 using Wordiny.Api.Resources;
@@ -119,7 +120,7 @@ internal class MessageHandler : IMessageHandler
 
                         await _telegramApiService.SendMessageAsync(
                             userId, 
-                            string.Format(BotMessages.ConfirmTimeZone, tzInfo.DisplayName), 
+                            string.Format(BotMessages.ConfirmTimeZone, HtmlText.Escape(tzInfo.DisplayName)),
                             token: token);
 
                         break;
@@ -150,7 +151,7 @@ internal class MessageHandler : IMessageHandler
 
                             await _telegramApiService.SendMessageAsync(
                                 userId, 
-                                string.Format(BotMessages.ConfirmTimeZone, tzInfo.DisplayName), 
+                                string.Format(BotMessages.ConfirmTimeZone, HtmlText.Escape(tzInfo.DisplayName)),
                                 token: token);
 
                             break;
@@ -159,7 +160,7 @@ internal class MessageHandler : IMessageHandler
                         var messageBuilder = new StringBuilder("Уточни свой город:\n");
                         
                         var messageToSend = foundCities
-                            .Select((city, i) => $"{++i}. {city.Name}")
+                            .Select((city, i) => $"{++i}. {HtmlText.Escape(city.Name)}")
                             .Aggregate(messageBuilder, (builder, city) => builder.AppendLine(city))
                             .ToString();
 
@@ -239,7 +240,7 @@ internal class MessageHandler : IMessageHandler
                     await _userService.SetInputStateAsync(userId, UserInputState.AwaitingPhraseTranslation, token);
                     await _telegramApiService.SendMessageAsync(
                         userId, 
-                        string.Format(BotMessages.AwaitingPhraseTranslation, message.Text),
+                        string.Format(BotMessages.AwaitingPhraseTranslation, HtmlText.Escape(message.Text)),
                         token: token);
 
                     break;
@@ -269,8 +270,8 @@ internal class MessageHandler : IMessageHandler
 
                     var responseMessage = string.Format(
                         BotMessages.AwaitingWordTranslation_Complete, 
-                        phrase.NativeText, 
-                        phrase.TranslationText);
+                        HtmlText.Escape(phrase.NativeText),
+                        HtmlText.Escape(phrase.TranslationText));
 
                     await _telegramApiService.SendMessageAsync(
                         userId, 
