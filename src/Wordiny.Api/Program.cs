@@ -89,6 +89,7 @@ builder.Services.AddHttpClient<IOxilorApiService, OxilorApiService>((sp, httpCli
         ?? throw new InvalidOperationException("Oxilor api base url is not provided");
 
     httpClient.BaseAddress = new Uri(baseUrl);
+    httpClient.Timeout = TimeSpan.FromSeconds(config.GetValue<double>("OxilorApi:TimeoutSeconds", 5));
     httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
     httpClient.DefaultRequestHeaders.AcceptLanguage.Add(new("ru"));
 });
