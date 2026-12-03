@@ -36,6 +36,7 @@ public class TelegramApiService : ITelegramApiService
         IEnumerable<InlineButton>? inlineButtons = null,
         CancellationToken token = default)
     {
+        token.ThrowIfCancellationRequested();
         ArgumentException.ThrowIfNullOrWhiteSpace(message, nameof(message));
 
         if (inlineButtons != null)
@@ -45,9 +46,13 @@ public class TelegramApiService : ITelegramApiService
 
         try
         {
-            var sentMessages = await _botClient.SendHtml(userId, message);
+            var sentMessages = await new CancellationTelegramBotClient(_botClient, token).SendHtml(userId, message);
 
             return sentMessages.First();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {
