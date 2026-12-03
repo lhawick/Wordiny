@@ -198,4 +198,7 @@
     <data name="UnknowMessageType" xml:space="preserve">
         <value>Я пока не умею обрабатывать такой контент</value>
     </data>
+    <data name="SpecifyCity_ChooseButton" xml:space="preserve">
+        <value>Выбери город кнопкой в сообщении со списком городов выше.</value>
+    </data>
 </root>

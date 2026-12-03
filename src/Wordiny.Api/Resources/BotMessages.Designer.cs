@@ -1,4 +1,4 @@
-namespace Wordiny.Api.Resources;
+﻿namespace Wordiny.Api.Resources;
 
 /// <summary>
 ///   A strongly-typed resource class, for looking up localized strings, etc.
@@ -151,4 +151,5 @@ public class BotMessages
 	/// Looks up a localized string similar to Я пока не умею обрабатывать такой контент.
 	/// </summary>
 	public static string UnknowMessageType => ResourceManager.GetString("UnknowMessageType", Culture);
+    public static string SpecifyCity_ChooseButton => ResourceManager.GetString("SpecifyCity_ChooseButton", Culture);
 }
