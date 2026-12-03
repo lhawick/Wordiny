@@ -1,4 +1,4 @@
-namespace Wordiny.Api.Resources;
+﻿namespace Wordiny.Api.Resources;
 
 /// <summary>
 ///   A strongly-typed resource class, for looking up localized strings, etc.
@@ -92,6 +92,11 @@ public class BotMessages
 	/// </summary>
 	public static string UserReturn => ResourceManager.GetString("UserReturn", Culture);
 	
+    public static string StartSpecifyCity => ResourceManager.GetString("StartSpecifyCity", Culture);
+    public static string StartConfirmTimeZone => ResourceManager.GetString("StartConfirmTimeZone", Culture);
+    public static string StartAwaitingPhrase => ResourceManager.GetString("StartAwaitingPhrase", Culture);
+    public static string StartAwaitingTranslation => ResourceManager.GetString("StartAwaitingTranslation", Culture);
+
 	/// <summary>
 	/// Looks up a localized string similar to Привет! Помогу учить иностранные слова и фразы, которые ты добавишь
 		/// 
