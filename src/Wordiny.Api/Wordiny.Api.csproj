@@ -17,6 +17,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Wordiny.Api.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\TelegramBotLogger\TelegramBotLogger.csproj" />
     <ProjectReference Include="..\Wordiny.DataAccess\Wordiny.DataAccess.csproj" />
   </ItemGroup>
