@@ -1,4 +1,4 @@
-namespace Wordiny.Api.Resources;
+﻿namespace Wordiny.Api.Resources;
 
 /// <summary>
 ///   A strongly-typed resource class, for looking up localized strings, etc.
@@ -81,6 +81,8 @@ public class BotMessages
 	/// </summary>
 	public static string SetupTimeZone_Failed => ResourceManager.GetString("SetupTimeZone_Failed", Culture);
 	
+    public static string CitySearchTimedOut => ResourceManager.GetString("CitySearchTimedOut", Culture);
+
 	/// <summary>
 	/// Looks up a localized string similar to Город не найден :(
 		/// Попробуй указать какой-нибудь город поблизости или прислать свою геолокацию.

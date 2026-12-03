@@ -126,7 +126,17 @@ internal class MessageHandler : IMessageHandler
                     }
                     else if (!string.IsNullOrWhiteSpace(message.Text))
                     {
-                        var foundCities = await _oxilorApiService.FindCitiesByNameAsync(message.Text, token);
+                        CityData[] foundCities;
+                        try
+                        {
+                            foundCities = await _oxilorApiService.FindCitiesByNameAsync(message.Text, token);
+                        }
+                        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+                        {
+                            _logger.LogWarning("City search timed out for user {userId}", userId);
+                            await _telegramApiService.SendMessageAsync(userId, BotMessages.CitySearchTimedOut, token: token);
+                            break;
+                        }
                         if (!foundCities.Any())
                         {
                             await _telegramApiService.SendMessageAsync(
