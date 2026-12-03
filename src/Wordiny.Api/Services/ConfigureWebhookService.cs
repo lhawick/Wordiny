@@ -24,6 +24,10 @@ public class ConfigureWebhookService : IHostedLifecycleService
         _logger = logger;
     }
 
+    public Task StoppingAsync(CancellationToken token) => Task.CompletedTask;
+
+    public Task StoppedAsync(CancellationToken token) => Task.CompletedTask;
+
     public Task StartingAsync(CancellationToken token) => Task.CompletedTask;
 
     public Task StartAsync(CancellationToken token = default) => Task.CompletedTask;
@@ -43,10 +47,6 @@ public class ConfigureWebhookService : IHostedLifecycleService
 
         _logger.LogInformation("Web hook set");
     }
-
-    public Task StoppingAsync(CancellationToken token) => Task.CompletedTask;
-
-    public Task StoppedAsync(CancellationToken token) => Task.CompletedTask;
 
     public async Task StopAsync(CancellationToken token = default)
     {
