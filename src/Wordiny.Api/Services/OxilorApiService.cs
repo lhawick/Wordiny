@@ -47,28 +47,31 @@ internal class OxilorApiService : IOxilorApiService
 
         await using var responseStream = await response.Content.ReadAsStreamAsync(token);
 
-        var regionsData = JsonSerializer.Deserialize<Region[]>(responseStream, _jsonSerializerOptions);
+        var regionsData = JsonSerializer.Deserialize<Region?[]>(responseStream, _jsonSerializerOptions);
 
         if (regionsData is null)
         {
-            throw new Exception("Failed to deserialize response from Oxilor API");
+            throw new JsonException("Expected an array of regions from Oxilor API");
         }
 
         return regionsData
-            .Where(x => x.Type.Equals("city", StringComparison.OrdinalIgnoreCase))
+            .OfType<Region>()
+            .Where(x => string.Equals(x.Type, "city", StringComparison.OrdinalIgnoreCase))
             // Только точные соответствия по названию города
-            .Where(rd => rd.Name.Equals(trimmedCityName, StringComparison.OrdinalIgnoreCase))
+            .Where(x => string.Equals(x.Name, trimmedCityName, StringComparison.OrdinalIgnoreCase))
+            .Where(x => !string.IsNullOrWhiteSpace(x.TimeZone)
+                && TimeZoneInfo.TryFindSystemTimeZoneById(x.TimeZone, out _))
             .Select(rd =>
             {
-                // Всё кроме континента
-                var parentRegion = string.Join(", ", rd.ParentRegions[..^1]
+                // Parent entries contain names and IDs, but no reliable continent marker.
+                // Preserve available names instead of blindly discarding the last entry.
+                var parents = (rd.ParentRegions ?? [])
+                    .OfType<ParentRegion>()
                     .Select(r => r.Name)
-                    // Если область = название города, пропускаем
-                    .Where(x => !x.Equals(rd.Name, StringComparison.OrdinalIgnoreCase)));
-                
-                var fullCityLocation = $"{rd.Name}, {parentRegion}";
-
-                return new CityData(fullCityLocation, rd.TimeZone);
+                    .Where(name => !string.IsNullOrWhiteSpace(name)
+                        && !string.Equals(name, rd.Name, StringComparison.OrdinalIgnoreCase));
+                var fullCityLocation = string.Join(", ", new[] { rd.Name }.Concat(parents));
+                return new CityData(fullCityLocation, rd.TimeZone!);
             })
             .Take(8)
             .ToArray();
@@ -76,14 +79,14 @@ internal class OxilorApiService : IOxilorApiService
 
     private class Region
     {
-        public string Name { get; set; } = string.Empty;
-        public string Type { get; set; } = string.Empty;
-        public string TimeZone { get; set; } = string.Empty;
-        public ParentRegion[] ParentRegions { get; set; } = [];
+        public string? Name { get; set; }
+        public string? Type { get; set; }
+        public string? TimeZone { get; set; }
+        public ParentRegion?[]? ParentRegions { get; set; }
     }
 
     private class ParentRegion
     {
-        public string Name { get; set; } = string.Empty;
+        public string? Name { get; set; }
     }
 }
