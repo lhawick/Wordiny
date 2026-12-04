@@ -40,9 +40,10 @@ public class ConfigureWebhookService : IHostedService
         _logger.LogInformation($"Web hook set");
     }
 
-    public async Task StopAsync(CancellationToken token = default)
+    public Task StopAsync(CancellationToken token = default)
     {
-        await _telegramBotClient.DeleteWebhook(cancellationToken: token);
-        _logger.LogInformation($"Web hook deleted");
+        // Webhook registration belongs to the bot, not to this process.
+        // Removing it is an explicit administrative action, not part of shutdown.
+        return Task.CompletedTask;
     }
 }
