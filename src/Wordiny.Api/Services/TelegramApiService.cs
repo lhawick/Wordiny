@@ -9,6 +9,8 @@ namespace Wordiny.Api.Services;
 
 public interface ITelegramApiService
 {
+    Task AnswerCallbackQueryAsync(string callbackQueryId, CancellationToken token = default);
+
     public Task<Telegram.Bot.Types.Message> SendMessageAsync(
         long userId, 
         string message,
@@ -80,6 +82,11 @@ public class TelegramApiService : ITelegramApiService
         sb.AppendLine("</keyboard>");
 
         return sb.ToString();
+    }
+
+    public async Task AnswerCallbackQueryAsync(string callbackQueryId, CancellationToken token = default)
+    {
+        await _botClient.AnswerCallbackQuery(callbackQueryId, cancellationToken: token);
     }
 
     public async Task DeleteMessageAsync(long userId, int messageId, CancellationToken token = default)

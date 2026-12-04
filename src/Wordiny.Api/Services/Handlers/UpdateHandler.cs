@@ -52,6 +52,24 @@ internal class UpdateHandler : IUpdateHandler
 
     public async Task<UpdateHandleResult> HandleAsync(Telegram.Bot.Types.Update update, CancellationToken token = default)
     {
+        // Acknowledge the transport event before database work or potentially slow handlers.
+        if (update.CallbackQuery is { } callbackQuery)
+        {
+            try
+            {
+                await _telegramApiService.AnswerCallbackQueryAsync(callbackQuery.Id, token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // An expired callback or failed acknowledgement must not discard the user's action.
+                _logger.LogWarning(ex, "Failed to answer callback query {callbackQueryId}", callbackQuery.Id);
+            }
+        }
+
         using var dbTransaction = await _dbContext.Database.BeginTransactionAsync(token);
 
         try
