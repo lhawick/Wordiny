@@ -159,6 +159,26 @@
     <data name="UserReturn" xml:space="preserve">
         <value>С возвращением!</value>
     </data>
+    <data name="StartSpecifyCity" xml:space="preserve">
+        <value>Для продолжения выбери город кнопкой в сообщении со списком городов выше.</value>
+    </data>
+    <data name="StartConfirmTimeZone" xml:space="preserve">
+        <value>Подтверди найденный часовой пояс: всё верно?
+&lt;keyboard reply&gt;
+&lt;button text="Да"&gt;
+&lt;button text="Нет"&gt;
+&lt;/keyboard&gt;</value>
+    </data>
+    <data name="StartAwaitingPhrase" xml:space="preserve">
+        <value>Пришли слово или фразу, которую хочешь добавить.
+&lt;keyboard reply_remove&gt;&lt;/keyboard&gt;</value>
+    </data>
+    <data name="StartAwaitingTranslation" xml:space="preserve">
+        <value>Пришли перевод последней добавленной фразы или отмени ввод кнопкой ниже.
+&lt;keyboard reply&gt;
+&lt;button text="Отменить ввод ❌"&gt;
+&lt;/keyboard&gt;</value>
+    </data>
     <data name="Welcome" xml:space="preserve">
         <value>Привет! Помогу учить иностранные слова и фразы, которые ты добавишь
 

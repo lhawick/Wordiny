@@ -65,6 +65,7 @@ internal class MessageHandler : IMessageHandler
                             await _telegramApiService.SendMessageAsync(userId, BotMessages.UserReturn, token: token);
                         }
 
+                        await ResumeDialogAsync(userId, user.InputState, token);
                         break;
                     }
 
@@ -86,6 +87,27 @@ internal class MessageHandler : IMessageHandler
                     break;
                 }
         }
+    }
+
+    private async Task ResumeDialogAsync(long userId, UserInputState state, CancellationToken token)
+    {
+        var prompt = state switch
+        {
+            UserInputState.None or UserInputState.SetTimeZone => BotMessages.SetupTimeZone,
+            UserInputState.SpecifyCity => BotMessages.StartSpecifyCity,
+            UserInputState.ConfirmTimeZone => BotMessages.StartConfirmTimeZone,
+            UserInputState.SetFrequence => BotMessages.SetupFrequency,
+            UserInputState.AwaitingPhraseAdding => BotMessages.StartAwaitingPhrase,
+            UserInputState.AwaitingPhraseTranslation => BotMessages.StartAwaitingTranslation,
+            _ => throw new InvalidOperationException($"No resume prompt for user input state {state}")
+        };
+
+        if (state == UserInputState.None)
+        {
+            await _userService.SetInputStateAsync(userId, UserInputState.SetTimeZone, token);
+        }
+
+        await _telegramApiService.SendMessageAsync(userId, prompt, token: token);
     }
 
     private async Task HandleUserInputAsync(Message message, CancellationToken token = default)
