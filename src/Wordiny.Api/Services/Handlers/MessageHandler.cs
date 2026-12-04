@@ -191,6 +191,9 @@ internal class MessageHandler : IMessageHandler
                     
                     break;
                 }
+            case UserInputState.SpecifyCity:
+                await _telegramApiService.SendMessageAsync(userId, BotMessages.SpecifyCity_ChooseButton, token: token);
+                break;
             case UserInputState.ConfirmTimeZone:
                 {
                     switch (message.Text.ToLower())
