@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Местное время | Wordiny</title>
+    <link rel="stylesheet" href="timezone.css">
+    <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+    <script src="timezone.js" defer></script>
+</head>
+<body>
+    <main>
+        <p class="brand">WORDINY</p>
+        <h1>Сейчас у тебя</h1>
+        <p id="time" class="time" aria-label="Местное время">--:--</p>
+        <p id="date" class="date"></p>
+        <p>Всё верно? Сохраним часовой пояс, чтобы учитывать твоё местное время при отправке уведомлений.</p>
+        <p id="error" role="alert" hidden></p>
+        <button id="confirm" type="button" disabled>Да, время верное</button>
+        <details>
+            <summary>Время отличается?</summary>
+            <p>Проверь дату, время и часовой пояс в настройках устройства. Затем закрой это окно и открой настройку заново кнопкой в чате.</p>
+        </details>
+        <noscript>Для определения времени нужен JavaScript. Включи его или открой бота в другом клиенте Telegram.</noscript>
+    </main>
+</body>
+</html>
