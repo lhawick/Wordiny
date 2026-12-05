@@ -1,0 +1,24 @@
+:root {
+    font-family: system-ui, sans-serif;
+    color: var(--tg-theme-text-color, #1d2738);
+    background: var(--tg-theme-bg-color, #ffffff);
+    line-height: 1.5;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 440px; margin: 0 auto; padding: 32px 24px; }
+.brand { color: var(--tg-theme-hint-color, #64748b); font-size: 13px; letter-spacing: 0.16em; }
+h1 { margin: 32px 0 0; font-size: 26px; font-weight: 600; }
+.time { margin: 0; font-size: clamp(56px, 18vw, 80px); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+.date { margin: 0 0 28px; color: var(--tg-theme-hint-color, #64748b); }
+button { width: 100%; margin-top: 16px; padding: 16px; border: 0; border-radius: 12px; font: inherit; font-weight: 600; color: var(--tg-theme-button-text-color, #ffffff); background: var(--tg-theme-button-color, #2764d8); cursor: pointer; }
+button:disabled { opacity: 0.55; cursor: default; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--tg-theme-link-color, #2764d8); outline-offset: 4px; }
+details { margin-top: 24px; }
+summary { cursor: pointer; color: var(--tg-theme-link-color, #2764d8); }
+details p { color: var(--tg-theme-hint-color, #64748b); }
+#error { color: var(--tg-theme-destructive-text-color, #bd2639); }
+@media (prefers-color-scheme: dark) {
+    :root { color: var(--tg-theme-text-color, #e5eaf2); background: var(--tg-theme-bg-color, #17212b); }
+}

@@ -55,8 +55,6 @@ public enum UserInputState : byte
     None = 0,
 
     SetTimeZone = 1,
-    SpecifyCity = 2,
-    ConfirmTimeZone = 3,
     SetFrequence = 4,
 
     AwaitingPhraseAdding = 10,

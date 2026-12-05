@@ -4,7 +4,7 @@ public class Message
 {
     public long UserId { get; }
     public string Text { get; } = string.Empty;
-    public Location? Location { get; set; }
+    public string? WebAppData { get; init; }
 
     public Message(long userId, string text)
     {
@@ -12,5 +12,3 @@ public class Message
         Text = text;
     }
 }
-
-public record Location(double Longitude, double Latitude);
