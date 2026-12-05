@@ -10,6 +10,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TelegramBotLogger", "TelegramBotLogger\TelegramBotLogger.csproj", "{F61DB76B-754B-41F3-BE8D-1490D34338AE}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wordiny.Api.Tests", "Wordiny.Api.Tests\Wordiny.Api.Tests.csproj", "{D7EAC368-1881-4EC4-BAF1-71AFE0717662}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionItems", "SolutionItems", "{CF5CD5E6-EA33-4F6A-AF69-AA0FE1F79120}"
+	ProjectSection(SolutionItems) = preProject
+		..\AGENTS.md = ..\AGENTS.md
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
