@@ -13,7 +13,6 @@ using Wordiny.Api.Filters;
 using Wordiny.Api.Services;
 using Wordiny.Api.Services.Handlers;
 using Wordiny.DataAccess;
-using System.Net.Http.Headers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -47,7 +46,12 @@ builder.Services.AddSingleton<ILoggerProvider, TelegramBotLoggerProvider>(x =>
 
 // Add services to the container.
 
-builder.Services.Configure<WordinyBotConfig>(builder.Configuration.GetSection(nameof(WordinyBotConfig)));
+builder.Services.AddOptions<WordinyBotConfig>()
+    .Bind(builder.Configuration.GetSection(nameof(WordinyBotConfig)))
+    .Validate(config => Uri.TryCreate(config.TimeZoneMiniAppUrl, UriKind.Absolute, out var url)
+        && url.Scheme == Uri.UriSchemeHttps,
+        "WordinyBotConfig:TimeZoneMiniAppUrl must be an absolute HTTPS URL")
+    .ValidateOnStart();
 
 builder.Services.AddHttpClient("Wordiny");
 builder.Services.AddHttpClient("WordinyLogger").RemoveAllLoggers();
@@ -80,20 +84,6 @@ builder.Services.AddKeyedSingleton<ITelegramBotClient, TelegramBotClient>("Wordi
     return new TelegramBotClient(botOptions, httpClient);
 });
 
-builder.Services.AddHttpClient<IOxilorApiService, OxilorApiService>((sp, httpClient) =>
-{
-    var config = sp.GetRequiredService<IConfiguration>();
-    var apiKey = config["OxilorApi:ApiKey"]
-        ?? throw new InvalidOperationException("Oxilor api key is not provided");
-    var baseUrl = config["OxilorApi:BaseUrl"] 
-        ?? throw new InvalidOperationException("Oxilor api base url is not provided");
-
-    httpClient.BaseAddress = new Uri(baseUrl);
-    httpClient.Timeout = TimeSpan.FromSeconds(config.GetValue<double>("OxilorApi:TimeoutSeconds", 5));
-    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-    httpClient.DefaultRequestHeaders.AcceptLanguage.Add(new("ru"));
-});
-
 builder.Services.AddHostedService<ConfigureWebhookService>();
 
 builder.Services.AddMemoryCache();
@@ -124,6 +114,8 @@ builder.Services.AddDbContext<WordinyDbContext>(options =>
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+
+app.UseStaticFiles();
 
 app.MapPost("/update", OnUpdate).AddEndpointFilter<ExceptionFilter>();
 

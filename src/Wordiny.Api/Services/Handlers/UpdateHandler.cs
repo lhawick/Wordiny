@@ -30,7 +30,7 @@ internal class UpdateHandler : IUpdateHandler
     private readonly ITelegramApiService _telegramApiService;
     private readonly ICacheService _cacheService;
     
-    private readonly MessageType[] _allowedMessageTypes = [MessageType.Text, MessageType.Location];
+    private readonly MessageType[] _allowedMessageTypes = [MessageType.Text, MessageType.WebAppData];
 
     public UpdateHandler(
         ILogger<UpdateHandler> logger,
@@ -147,11 +147,15 @@ internal class UpdateHandler : IUpdateHandler
                         break;
                     }
 
-                    var message = new Message(msg.From.Id, msg.Text ?? string.Empty);
-                    if (msg.Location != null)
+                    if (msg.WebAppData != null && msg.Chat.Type != ChatType.Private)
                     {
-                        message.Location = new(msg.Location.Longitude, msg.Location.Latitude);
+                        break;
                     }
+
+                    var message = new Message(msg.From.Id, msg.Text ?? string.Empty)
+                    {
+                        WebAppData = msg.WebAppData?.Data
+                    };
 
                     await _messageHandler.HandleAsync(message, token);
 

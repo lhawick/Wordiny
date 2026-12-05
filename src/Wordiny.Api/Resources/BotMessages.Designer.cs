@@ -38,21 +38,6 @@ public class BotMessages
 	public static global::System.Globalization.CultureInfo Culture { get; set; }
 	
 	/// <summary>
-	/// Looks up a localized string similar to Нашёл часовой пояс: {0}.
-		/// Всё верно?
-		/// <keyboard reply>
-		/// <button text="Да">
-		/// <button text="Нет">
-		/// </keyboard>.
-	/// </summary>
-	public static string ConfirmTimeZone => ResourceManager.GetString("ConfirmTimeZone", Culture);
-	
-	/// <summary>
-	/// Looks up a localized string similar to Часовой пояс обнаружен правильно?.
-	/// </summary>
-	public static string ConfirmTimeZone_InvalidInput => ResourceManager.GetString("ConfirmTimeZone_InvalidInput", Culture);
-	
-	/// <summary>
 	/// Looks up a localized string similar to Сколько уведомлений в день присылать?
 		/// <keyboard reply>
 		/// <button text="2">
@@ -71,23 +56,15 @@ public class BotMessages
 	
 	/// <summary>
 	/// Looks up a localized string similar to Чтобы не писать тебе ночью, нужен твой часовой пояс.
-		/// Отправь геолокацию кнопкой ниже или пришли мне название своего города<keyboard reply><button text="Отправить геолокацию 📍" request_location></keyboard>.
+		/// Нажми кнопку настройки местного времени.
 	/// </summary>
 	public static string SetupTimeZone => ResourceManager.GetString("SetupTimeZone", Culture);
 	
 	/// <summary>
-	/// Looks up a localized string similar to Не смог найти часовой пояс по твоей геолокации. Пожалуйста, попробуй ещё раз позже
-		/// <keyboard reply_remove></keyboard>.
+	/// Looks up a localized string similar to Не удалось распознать часовой пояс. Открой настройку времени ещё раз.
 	/// </summary>
 	public static string SetupTimeZone_Failed => ResourceManager.GetString("SetupTimeZone_Failed", Culture);
 	
-    public static string CitySearchTimedOut => ResourceManager.GetString("CitySearchTimedOut", Culture);
-
-	/// <summary>
-	/// Looks up a localized string similar to Город не найден :(
-		/// Попробуй указать какой-нибудь город поблизости или прислать свою геолокацию.
-	/// </summary>
-	public static string SetupTimeZone_CitiesNotFound => ResourceManager.GetString("SetupTimeZone_CitiesNotFound", Culture);
 	
 	/// <summary>
 	/// Looks up a localized string similar to С возвращением!.
@@ -99,7 +76,7 @@ public class BotMessages
 		/// 
 		/// Ты добавляешь слово и его перевод, а я несколько раз в день присылаю тебе уведомление с одним из них, чтобы они лучше откладывались в памяти
 		/// 
-		/// Давай сначала узнаем где ты и сколько уведомлений в день ты готов видеть.
+		/// Давай сначала настроим местное время и выберем количество уведомлений в день.
 	/// </summary>
 	public static string Welcome => ResourceManager.GetString("Welcome", Culture);
 	

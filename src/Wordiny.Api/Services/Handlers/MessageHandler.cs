@@ -1,5 +1,6 @@
-﻿using System.Text;
-using GeoTimeZone;
+﻿using Microsoft.Extensions.Options;
+using Telegram.Bot.Extensions;
+using Wordiny.Api.Config;
 using Wordiny.Api.Helpers;
 using Wordiny.Api.Models;
 using Wordiny.Api.Resources;
@@ -18,27 +19,31 @@ internal class MessageHandler : IMessageHandler
     private readonly IUserService _userService;
     private readonly ITelegramApiService _telegramApiService;
     private readonly IPhraseService _phraseService;
-    private readonly IOxilorApiService _oxilorApiService;
+    private readonly string _setupTimeZoneMessage;
 
     public MessageHandler(
         ILogger<MessageHandler> logger,
         IUserService userService,
         ITelegramApiService telegramApiService,
         IPhraseService phraseService,
-        IOxilorApiService oxilorApiService)
+        IOptions<WordinyBotConfig> botConfig)
     {
         _logger = logger;
         _userService = userService;
         _telegramApiService = telegramApiService;
         _phraseService = phraseService;
-        _oxilorApiService = oxilorApiService;
+        _setupTimeZoneMessage = string.Format(BotMessages.SetupTimeZone, HtmlText.Escape(botConfig.Value.TimeZoneMiniAppUrl));
     }
 
     public async Task HandleAsync(Message message, CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(message, nameof(message));
 
-        if (BotCommands.IsBotComamand(message.Text))
+        if (message.WebAppData is not null)
+        {
+            await HandleTimeZoneAsync(message, token);
+        }
+        else if (BotCommands.IsBotComamand(message.Text))
         {
             await HandleBotCommandAsync(message, token);
         }
@@ -46,6 +51,30 @@ internal class MessageHandler : IMessageHandler
         {
             await HandleUserInputAsync(message, token);
         }
+    }
+
+    private async Task HandleTimeZoneAsync(Message message, CancellationToken token)
+    {
+        var userId = message.UserId;
+        if (await _userService.GetInputStateAsync(userId, token) != UserInputState.SetTimeZone)
+        {
+            return;
+        }
+
+        // Web App data is client input. Accept only supported IANA names, not Windows IDs or offsets.
+        var timeZoneId = message.WebAppData!;
+        if (string.IsNullOrWhiteSpace(timeZoneId) || timeZoneId.Length > 64
+            || !TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var timeZone)
+            || (!timeZone.HasIanaId && timeZoneId != "UTC"))
+        {
+            await _telegramApiService.SendMessageAsync(userId,
+                BotMessages.SetupTimeZone_Failed + "\n\n" + _setupTimeZoneMessage, token: token);
+            return;
+        }
+
+        await _userService.SetTimeZoneAsync(userId, timeZone.Id, token);
+        await _userService.SetInputStateAsync(userId, UserInputState.SetFrequence, token);
+        await _telegramApiService.SendMessageAsync(userId, BotMessages.SetupFrequency, token: token);
     }
 
     private async Task HandleBotCommandAsync(Message message, CancellationToken token = default)
@@ -76,7 +105,7 @@ internal class MessageHandler : IMessageHandler
 
                     await _telegramApiService.SendMessageAsync(userId, BotMessages.Welcome, token: token);
                     await _userService.SetInputStateAsync(userId, UserInputState.SetTimeZone, token);
-                    await _telegramApiService.SendMessageAsync(userId, BotMessages.SetupTimeZone, token: token);
+                    await _telegramApiService.SendMessageAsync(userId, _setupTimeZoneMessage, token: token);
 
                     break;
                 }
@@ -96,128 +125,8 @@ internal class MessageHandler : IMessageHandler
         switch (userInputState)
         {
             case UserInputState.SetTimeZone:
-                {
-                    if (message.Location is not null)
-                    {
-                        var tzResult = TimeZoneLookup.GetTimeZone(message.Location.Latitude, message.Location.Longitude);
-                        if (string.IsNullOrWhiteSpace(tzResult.Result))
-                        {
-                            await _telegramApiService.SendMessageAsync(
-                                userId,
-                                BotMessages.SetupTimeZone_Failed,
-                                token: token);
-
-                            break;
-                        }
-
-                        var ianaTzId = tzResult.Result;
-
-                        await _userService.SetTimeZoneAsync(userId, ianaTzId, token);
-                        await _userService.SetInputStateAsync(userId, UserInputState.ConfirmTimeZone, token);
-
-                        var tzInfo = TimeZoneInfo.FindSystemTimeZoneById(ianaTzId);
-
-                        await _telegramApiService.SendMessageAsync(
-                            userId, 
-                            string.Format(BotMessages.ConfirmTimeZone, tzInfo.DisplayName), 
-                            token: token);
-
-                        break;
-                    }
-                    else if (!string.IsNullOrWhiteSpace(message.Text))
-                    {
-                        CityData[] foundCities;
-                        try
-                        {
-                            foundCities = await _oxilorApiService.FindCitiesByNameAsync(message.Text, token);
-                        }
-                        catch (OperationCanceledException) when (!token.IsCancellationRequested)
-                        {
-                            _logger.LogWarning("City search timed out for user {userId}", userId);
-                            await _telegramApiService.SendMessageAsync(userId, BotMessages.CitySearchTimedOut, token: token);
-                            break;
-                        }
-                        if (!foundCities.Any())
-                        {
-                            await _telegramApiService.SendMessageAsync(
-                                userId,
-                                BotMessages.SetupTimeZone_CitiesNotFound,
-                                token: token
-                            );
-
-                            break;
-                        }
-
-                        // Нашли один город
-                        if (foundCities.Length == 1)
-                        {
-                            var foundCity = foundCities.Single();
-
-                            await _userService.SetTimeZoneAsync(userId, foundCity.TimeZone, token);
-                            await _userService.SetInputStateAsync(userId, UserInputState.ConfirmTimeZone, token);
-
-                            var tzInfo = TimeZoneInfo.FindSystemTimeZoneById(foundCity.TimeZone);
-
-                            await _telegramApiService.SendMessageAsync(
-                                userId, 
-                                string.Format(BotMessages.ConfirmTimeZone, tzInfo.DisplayName), 
-                                token: token);
-
-                            break;
-                        }
-
-                        var messageBuilder = new StringBuilder("Уточни свой город:\n");
-                        
-                        var messageToSend = foundCities
-                            .Select((city, i) => $"{++i}. {city.Name}")
-                            .Aggregate(messageBuilder, (builder, city) => builder.AppendLine(city))
-                            .ToString();
-
-                        await _telegramApiService.SendMessageAsync(
-                            userId,
-                            messageToSend,
-                            foundCities.Select((x, i) => 
-                                new InlineButton((++i).ToString(), CallbackCommands.SpecifyCity(x.TimeZone))),
-                            token);
-
-                        await _userService.SetInputStateAsync(userId, UserInputState.SpecifyCity, token);
-                    }
-                    else
-                    {
-                        await _telegramApiService.SendMessageAsync(userId, BotMessages.SetupTimeZone, token: token);
-
-                        break;
-                    }
-                    
-                    break;
-                }
-            case UserInputState.ConfirmTimeZone:
-                {
-                    switch (message.Text.ToLower())
-                    {
-                        case "да":
-                            await _userService.SetInputStateAsync(userId, UserInputState.SetFrequence, token);
-                            await _telegramApiService.SendMessageAsync(userId, BotMessages.SetupFrequency, token: token);
-
-                            break;
-                        case "нет":
-                            await _userService.SetTimeZoneAsync(userId, null, token);
-                            await _userService.SetInputStateAsync(userId, UserInputState.SetTimeZone, token);
-                            await _telegramApiService.SendMessageAsync(userId, BotMessages.SetupTimeZone, token: token);
-
-                            break;
-                        default:
-                            {
-                                await _telegramApiService.SendMessageAsync(
-                                    userId, 
-                                    BotMessages.ConfirmTimeZone_InvalidInput, 
-                                    token: token);
-                                break;
-                            }
-                    }
-
-                    break;
-                }
+                await _telegramApiService.SendMessageAsync(userId, _setupTimeZoneMessage, token: token);
+                break;
             case UserInputState.SetFrequence:
                 {
                     if (!Enum.TryParse<RepeatFrequencyInDay>(message.Text, true, out var frequencyInDay)
