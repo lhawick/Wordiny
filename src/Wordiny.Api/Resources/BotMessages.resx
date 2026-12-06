@@ -117,17 +117,6 @@
     <resheader name="writer">
         <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
     </resheader>
-    <data name="ConfirmTimeZone" xml:space="preserve">
-        <value>Нашёл часовой пояс: {0}.
-Всё верно?
-&lt;keyboard reply&gt;
-&lt;button text="Да"&gt;
-&lt;button text="Нет"&gt;
-&lt;/keyboard&gt;</value>
-    </data>
-    <data name="ConfirmTimeZone_InvalidInput" xml:space="preserve">
-        <value>Часовой пояс обнаружен правильно?</value>
-    </data>
     <data name="SetupFrequency" xml:space="preserve">
         <value>Сколько уведомлений в день присылать?
 &lt;keyboard reply&gt;
@@ -142,19 +131,14 @@
         <value>Количество уведомлений в день может быть от 2 до 5 включительно</value>
     </data>
     <data name="SetupTimeZone" xml:space="preserve">
-        <value>Чтобы не писать тебе ночью, нужен твой часовой пояс.
-Отправь геолокацию кнопкой ниже или пришли мне название своего города&lt;keyboard reply&gt;&lt;button text="Отправить геолокацию 📍" request_location&gt;&lt;/keyboard&gt;</value>
+        <value>Чтобы не писать тебе рано утром и поздно вечером, нужно знать твоё местное время.
+Нажми кнопку ниже и подтверди время на своём устройстве.
+&lt;keyboard reply&gt;
+&lt;button text="Настроить местное время" app="{0}"&gt;
+&lt;/keyboard&gt;</value>
     </data>
     <data name="SetupTimeZone_Failed" xml:space="preserve">
-        <value>Не смог найти часовой пояс по твоей геолокации. Пожалуйста, попробуй ещё раз позже
-&lt;keyboard reply_remove&gt;&lt;/keyboard&gt;</value>
-    </data>
-    <data name="CitySearchTimedOut" xml:space="preserve">
-        <value>Поиск города занял слишком много времени. Попробуй прислать название ещё раз или отправь геолокацию.</value>
-    </data>
-    <data name="SetupTimeZone_CitiesNotFound" xml:space="preserve">
-        <value>Город не найден :(
-Попробуй указать какой-нибудь город поблизости или прислать свою геолокацию</value>
+        <value>Не удалось распознать часовой пояс. Открой настройку времени ещё раз.</value>
     </data>
     <data name="UserReturn" xml:space="preserve">
         <value>С возвращением!</value>
@@ -164,7 +148,7 @@
 
 Ты добавляешь слово и его перевод, а я несколько раз в день присылаю тебе уведомление с одним из них, чтобы они лучше откладывались в памяти
 
-Давай сначала узнаем где ты и сколько уведомлений в день ты готов видеть</value>
+Давай сначала настроим местное время и выберем количество уведомлений в день</value>
     </data>
     <data name="SetupFinished" xml:space="preserve">
         <value>Готово! Теперь можешь прислать первое слово или фразу
